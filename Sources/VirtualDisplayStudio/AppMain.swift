@@ -5,6 +5,20 @@ import VirtualDisplayCore
 @main
 struct VirtualDisplayStudioEntry {
     static func main() {
+        // Optional screenshot export mode (renders live views at 2x Retina to PNGs and exits)
+        if let idx = CommandLine.arguments.firstIndex(of: "--export-screenshots"),
+           idx + 1 < CommandLine.arguments.count {
+            let outDir = CommandLine.arguments[idx + 1]
+            let app = NSApplication.shared
+            app.setActivationPolicy(.prohibited)
+            Task { @MainActor in
+                await exportShowcaseScreenshots(to: outDir)
+                exit(0)
+            }
+            app.run()
+            return
+        }
+
         // Single-instance check: if another instance is already listening on control.sock,
         // ask it to show its UI window and exit cleanly.
         if let pong = ControlSocketClient.send(ControlRequest(command: "ping")), pong.ok {
@@ -20,6 +34,149 @@ struct VirtualDisplayStudioEntry {
         app.setActivationPolicy(.accessory) // Menu bar app (no Dock clutter; shows cleanly when console opens)
         app.run()
     }
+}
+
+@MainActor
+private func exportShowcaseScreenshots(to dirPath: String) async {
+    let fm = FileManager.default
+    try? fm.createDirectory(atPath: dirPath, withIntermediateDirectories: true)
+
+    let darkAppearance = NSAppearance(named: .darkAqua)!
+    NSApp.appearance = darkAppearance
+
+    let state = AppState.shared
+    state.refreshNow()
+    try? await Task.sleep(nanoseconds: 400_000_000)
+
+    // Populate clean runtime summary lines if exported from a secondary inspection process
+    if state.engineLogs.isEmpty, let main = state.liveDisplays.first(where: { $0.isMain }) {
+        state.engineLogs = [
+            "[23:02:18] 已创建虚拟显示器 '\(main.name)' -> displayID=\(main.displayID), maxPx=\(main.pixelWidth)x\(main.pixelHeight), hiDPI=true, modes=\(main.availableModeCount)",
+            "[23:02:19] 已切换到目标模式: \(main.logicalWidth)x\(main.logicalHeight) HiDPI=\(main.scaleFactor > 1.1) @\(Int(main.refreshRate))Hz",
+            "[23:02:19] 应用色彩配置 (\(main.colorSpaceName)): 成功",
+            "[23:02:19] 设为系统主显示器 (displayID=\(main.displayID)): 成功"
+        ]
+    }
+
+    @MainActor
+    func renderView<V: View>(_ view: V, size: NSSize, filename: String, bgColor: NSColor = NSColor(srgbRed: 0.118, green: 0.118, blue: 0.125, alpha: 1.0)) async {
+        let win = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        win.appearance = darkAppearance
+        win.backgroundColor = bgColor
+        win.isOpaque = true
+
+        let wrapped = view
+            .padding(.top, 4)
+            .frame(width: size.width, height: size.height)
+            .background(Color(nsColor: bgColor))
+            .preferredColorScheme(.dark)
+            .environment(\.colorScheme, .dark)
+
+        let hosting = NSHostingView(rootView: wrapped)
+        hosting.appearance = darkAppearance
+        hosting.frame = NSRect(origin: .zero, size: size)
+        hosting.wantsLayer = true
+        hosting.layer?.backgroundColor = bgColor.cgColor
+        win.contentView = hosting
+        hosting.layoutSubtreeIfNeeded()
+        win.displayIfNeeded()
+
+        // Allow SwiftUI async tasks / @State onAppear to settle
+        try? await Task.sleep(nanoseconds: 250_000_000)
+        hosting.layoutSubtreeIfNeeded()
+        win.displayIfNeeded()
+
+        let scale: CGFloat = 2.0
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int(size.width * scale),
+            pixelsHigh: Int(size.height * scale),
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else { return }
+        rep.size = size
+
+        // Pre-fill opaque dark background so transparent macOS vibrancy regions look native Dark Mode
+        NSGraphicsContext.saveGraphicsState()
+        if let ctx = NSGraphicsContext(bitmapImageRep: rep) {
+            NSGraphicsContext.current = ctx
+            darkAppearance.performAsCurrentDrawingAppearance {
+                bgColor.setFill()
+                NSRect(origin: .zero, size: size).fill()
+            }
+        }
+        NSGraphicsContext.restoreGraphicsState()
+
+        darkAppearance.performAsCurrentDrawingAppearance {
+            hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        }
+
+        if let png = rep.representation(using: .png, properties: [:]) {
+            let outURL = URL(fileURLWithPath: dirPath).appendingPathComponent(filename)
+            try? png.write(to: outURL)
+            print("Saved screenshot: \(outURL.path) (\(rep.pixelsWide)x\(rep.pixelsHigh))")
+        }
+    }
+
+    // 1. Virtual Displays & Presets console
+    await renderView(
+        StudioWindowView(state: state, selectedTab: .displays),
+        size: NSSize(width: 1060, height: 740),
+        filename: "01-displays-presets.png"
+    )
+
+    // 2. Color Temperature, RGB Color Cast Curve & Banding Analyzer console
+    var demoGamma = GammaTuningConfig()
+    demoGamma.colorTemperature = 22    // ~5500K warm eye-care
+    demoGamma.contrast = 12
+    demoGamma.gamma = 6
+    demoGamma.gGain = -5               // slight green cast reduction
+    demoGamma.bGain = 4
+    await renderView(
+        StudioWindowView(state: state, selectedTab: .color, showcaseGammaOverride: demoGamma),
+        size: NSSize(width: 1060, height: 790),
+        filename: "02-color-temp-lut.png"
+    )
+
+    // 3. Resolution Modes & Topology console
+    await renderView(
+        StudioWindowView(state: state, selectedTab: .modes),
+        size: NSSize(width: 1060, height: 700),
+        filename: "03-modes-topology.png"
+    )
+
+    // 4. Built-in Banding & 256-Level Grayscale + RGB Gradient Test Pattern
+    await renderView(
+        TestPatternView(pattern: .grayscale, onClose: {}, onToggleFullscreen: {}),
+        size: NSSize(width: 1060, height: 660),
+        filename: "04-test-pattern-banding.png",
+        bgColor: .black
+    )
+
+    // 5. Built-in Display P3 vs sRGB Wide Gamut Test Pattern
+    await renderView(
+        TestPatternView(pattern: .gamutP3, onClose: {}, onToggleFullscreen: {}),
+        size: NSSize(width: 1060, height: 620),
+        filename: "05-test-pattern-gamut.png",
+        bgColor: .black
+    )
+
+    // 6. Diagnostics & LaunchAgent console
+    await renderView(
+        StudioWindowView(state: state, selectedTab: .diagnostics),
+        size: NSSize(width: 1060, height: 740),
+        filename: "06-diagnostics.png"
+    )
 }
 
 @MainActor

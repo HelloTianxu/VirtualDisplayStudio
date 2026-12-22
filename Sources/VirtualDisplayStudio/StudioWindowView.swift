@@ -21,7 +21,8 @@ enum StudioTab: String, CaseIterable, Identifiable {
 
 struct StudioWindowView: View {
     @ObservedObject var state: AppState
-    @State private var selectedTab: StudioTab = .displays
+    @State var selectedTab: StudioTab = .displays
+    var showcaseGammaOverride: GammaTuningConfig? = nil
 
     var body: some View {
         NavigationSplitView {
@@ -80,13 +81,15 @@ struct StudioWindowView: View {
                     case .modes:
                         ModesTabView(state: state)
                     case .color:
-                        ColorTuningTabView(state: state)
+                        ColorTuningTabView(state: state, showcaseGammaOverride: showcaseGammaOverride)
                     case .diagnostics:
                         DiagnosticsTabView(state: state)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .background(Color(nsColor: .windowBackgroundColor))
         }
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 }

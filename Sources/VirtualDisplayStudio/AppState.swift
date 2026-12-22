@@ -127,11 +127,23 @@ final class AppState: ObservableObject {
     }
 
     func isProfileActive(_ id: UUID) -> Bool {
-        VirtualDisplayEngine.shared.isActive(id)
+        if VirtualDisplayEngine.shared.isActive(id) { return true }
+        guard let profile = config.profiles.first(where: { $0.id == id }) else { return false }
+        return liveDisplays.contains {
+            $0.vendorID == VirtualDisplayProfile.vendorID &&
+            $0.productID == profile.productID &&
+            $0.serialNumber == profile.serialNumber
+        }
     }
 
     func activeDisplayID(for profileID: UUID) -> CGDirectDisplayID? {
-        VirtualDisplayEngine.shared.displayID(for: profileID)
+        if let id = VirtualDisplayEngine.shared.displayID(for: profileID) { return id }
+        guard let profile = config.profiles.first(where: { $0.id == profileID }) else { return nil }
+        return liveDisplays.first {
+            $0.vendorID == VirtualDisplayProfile.vendorID &&
+            $0.productID == profile.productID &&
+            $0.serialNumber == profile.serialNumber
+        }?.displayID
     }
 
     // MARK: - Profile Actions

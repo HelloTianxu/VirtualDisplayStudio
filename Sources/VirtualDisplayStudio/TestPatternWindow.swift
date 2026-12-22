@@ -12,7 +12,7 @@ enum TestPatternKind: String, CaseIterable, Identifiable {
 }
 
 struct TestPatternView: View {
-    @State private var pattern: TestPatternKind = .sharpness
+    @State var pattern: TestPatternKind = .sharpness
     @State private var showHUD: Bool = true
     let onClose: () -> Void
     let onToggleFullscreen: () -> Void
@@ -164,17 +164,32 @@ private struct SharpnessPatternView: View {
 
 private struct GrayscalePatternView: View {
     var body: some View {
-        VStack(spacing: 16) {
-            Spacer().frame(height: 56)
-            Text("256 级连续灰阶梯度（观察是否出现明显色带 / Banding）")
+        VStack(spacing: 14) {
+            Spacer().frame(height: 54)
+            Text("256 级连续灰阶 & RGB 单通道色彩断层 (Banding) 分析测试图")
                 .foregroundColor(.white).font(.headline)
 
             LinearGradient(colors: [.black, .white], startPoint: .leading, endPoint: .trailing)
-                .frame(height: 90)
+                .frame(height: 68)
                 .cornerRadius(6)
+                .overlay(Text("全灰阶 256 级渐变").font(.caption2).padding(6).foregroundColor(.yellow), alignment: .bottomLeading)
                 .padding(.horizontal, 24)
 
-            Text("32 级离散灰阶步进")
+            // RGB single-channel gradients (banding in video encoders & 8-bit pipelines shows up most strongly here)
+            VStack(spacing: 6) {
+                LinearGradient(colors: [.black, Color(.displayP3, red: 1, green: 0, blue: 0)], startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 30).cornerRadius(4)
+                    .overlay(Text("Red 通道渐变 (检验红暗部断层)").font(.caption2).padding(.leading, 8).foregroundColor(.white.opacity(0.8)), alignment: .leading)
+                LinearGradient(colors: [.black, Color(.displayP3, red: 0, green: 1, blue: 0)], startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 30).cornerRadius(4)
+                    .overlay(Text("Green 通道渐变 (检验绿灰阶平滑度)").font(.caption2).padding(.leading, 8).foregroundColor(.white.opacity(0.8)), alignment: .leading)
+                LinearGradient(colors: [.black, Color(.displayP3, red: 0, green: 0, blue: 1)], startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 30).cornerRadius(4)
+                    .overlay(Text("Blue 通道渐变 (H.264/HEVC 串流断层敏感区)").font(.caption2).padding(.leading, 8).foregroundColor(.white.opacity(0.8)), alignment: .leading)
+            }
+            .padding(.horizontal, 24)
+
+            Text("32 级离散灰阶步进（相邻色块应边界清晰、无偏色发绿/发品红）")
                 .foregroundColor(.white).font(.subheadline)
 
             HStack(spacing: 0) {
@@ -183,7 +198,7 @@ private struct GrayscalePatternView: View {
                     Rectangle().fill(Color(white: v))
                 }
             }
-            .frame(height: 80)
+            .frame(height: 64)
             .cornerRadius(6)
             .padding(.horizontal, 24)
 

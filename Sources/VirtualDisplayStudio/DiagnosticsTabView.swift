@@ -54,7 +54,7 @@ struct DiagnosticsTabView: View {
                         ))
 
                         HStack(spacing: 12) {
-                            Text("配置文件: \(ConfigStore.shared.configURL.path)")
+                            Text("配置文件: \((ConfigStore.shared.configURL.path as NSString).abbreviatingWithTildeInPath)")
                                 .font(.caption.monospaced())
                                 .foregroundColor(.secondary)
                                 .textSelection(.enabled)
