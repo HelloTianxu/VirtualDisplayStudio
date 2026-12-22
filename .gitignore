@@ -1,0 +1,13 @@
+# Swift Package Manager & Build Artifacts
+.build/
+.swiftpm/
+dist/
+Package.resolved
+
+# macOS & Xcode
+.DS_Store
+*.xcuserdata
+*.xcworkspace/
+*.xcodeproj/
+DerivedData/
+*.log
