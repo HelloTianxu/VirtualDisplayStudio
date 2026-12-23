@@ -23,8 +23,11 @@
 
 ## GUI 界面与亮点功能预览
 
-### 1. 虚拟屏管理与 4K / 5K / 8K 一键预设
-一键切换 6 套精选预设（`4K HiDPI`、`4K 原生`、`5K Retina`、`4K 2x 超采样 (8K 画布)`、`VR 21:9 宽屏`、`2K 轻载`），支持自由调节最大物理画布、对角线尺寸与 PPI、多分辨率模式列表，并支持上线自动设为主显示器。
+### 1. 虚拟屏管理与默认 8K / 8K HiDPI 一键预设
+默认开箱即创建 **`Virtual 8K Studio`（15360×8640 物理画布，支持硬件自动降级兼容）**，一键切换 6 套精选预设：
+- **`8k-hidpi`（默认推荐）**：16K 物理画布（`15360×8640`），默认以 `3840×2160 2x HiDPI`（8K 物理渲染 `7680×4320px`）启动，同时在模式列表中直接提供 **真 8K HiDPI（`7680×4320 2x / 15360×8640px`）**、`6K HiDPI`、`5K HiDPI`、`8K 原生` 秒切；
+- **`8k-ultra-hidpi`**：直接以 **真 8K 逻辑 2x HiDPI（`7680×4320 pt` / `15360×8640 px`）** 启动，满足极限超巨幕 VR 与超采样需求；
+- **`8k-native`** / **`5k-hidpi`** / **`4k-hidpi`** / **`ultrawide-vr`（21:9 `3840×1600 HiDPI`）**，支持自由调节最大画布、对角线尺寸与 PPI、多分辨率模式列表，并支持上线自动设为主显示器。
 
 ![虚拟屏管理与画质预设](docs/screenshots/01-displays-presets.png)
 
@@ -96,11 +99,14 @@ SKIP_INSTALL=1 ./scripts/build_app.sh
 vdctl status                             # 查看所有在线显示器状态（支持 --json）
 vdctl diag                               # 输出完整底层图形管线诊断报告（离线也可用）
 vdctl modes                              # 列出全部可用分辨率与 HiDPI 模式
-vdctl preset 4k-hidpi                    # 一键切到 4K HiDPI（默认 1920×1080 HiDPI / 3840×2160px）
-vdctl preset 4k-native                   # 一键切到 4K 原生大桌面（3840×2160 1x）
-vdctl preset 5k-hidpi                    # 一键切到 5K Retina（2560×1440 HiDPI / 5120×2880px）
-vdctl set-mode 3840 2160 --1x            # 切换到 4K 原生 1x
-vdctl set-mode 1920 1080 --hidpi         # 切换到 1080p HiDPI (4K 物理渲染)
+vdctl preset 8k-hidpi                    # 默认推荐：8K Studio（15360×8640 画布，默认 4K HiDPI / 8K 渲染，含 8K HiDPI 秒切）
+vdctl preset 8k-ultra-hidpi              # 直接以真 8K 2x HiDPI（7680×4320 pt / 15360×8640 px）启动
+vdctl preset 8k-native                   # 8K 原生画布（7680×4320 1x + 4K HiDPI）
+vdctl preset 5k-hidpi                    # 5K Retina（2560×1440 HiDPI / 5120×2880px）
+vdctl preset 4k-hidpi                    # 4K Retina（1920×1080 HiDPI / 3840×2160px）
+vdctl set-mode 7680 4320 --hidpi         # 切换到真 8K HiDPI（15360×8640px 渲染）
+vdctl set-mode 7680 4320 --1x            # 切换到 8K 原生 1x（7680×4320px）
+vdctl set-mode 3840 2160 --hidpi         # 切换到 4K HiDPI（7680×4320px 8K 渲染）
 vdctl set-main                           # 将虚拟屏设为系统主显示器
 vdctl rotate 90                          # 旋转屏幕 (0 / 90 / 180 / 270)
 vdctl gamut display_p3                   # 切换广色域为 Display P3 (display_p3 / srgb / rec2020 / adobe_rgb)

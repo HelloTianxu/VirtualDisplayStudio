@@ -39,13 +39,13 @@ struct DiagnosticsTabView: View {
                 // System & LaunchAgent Card
                 GroupBox("无头常驻与开机自启 (LaunchAgent)") {
                     VStack(alignment: .leading, spacing: 10) {
-                        Toggle("登录 macOS 时自动启动 VirtualDisplay Studio 并自动挂载 4K 虚拟屏", isOn: Binding(
+                        Toggle("登录 macOS 时自动启动 VirtualDisplay Studio 并自动挂载 8K 虚拟屏", isOn: Binding(
                             get: { state.launchAtLogin },
                             set: { state.toggleLaunchAtLogin($0) }
                         ))
                         .font(.callout.bold())
 
-                        Toggle("菜单栏图标旁显示当前分辨率标签（如 4K HiDPI）", isOn: Binding(
+                        Toggle("菜单栏图标旁显示当前分辨率标签（如 8K HiDPI / 4K@8K）", isOn: Binding(
                             get: { state.config.showMenuBarResolution },
                             set: {
                                 state.config.showMenuBarResolution = $0
@@ -65,7 +65,7 @@ struct DiagnosticsTabView: View {
                             .controlSize(.small)
                         }
 
-                        Text("CLI 远程调试: 终端可直接运行 `vdctl status`、`vdctl modes`、`vdctl preset 4k-hidpi`、`vdctl set-mode 3840 2160 --1x`、`vdctl diag`。")
+                        Text("CLI 远程调试: 终端可直接运行 `vdctl status`、`vdctl modes`、`vdctl preset 8k-hidpi`、`vdctl set-mode 7680 4320 --hidpi`、`vdctl diag`。")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }

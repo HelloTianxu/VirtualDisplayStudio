@@ -10,9 +10,9 @@ func printUsage() {
       vdctl diag                                输出完整底层图形管线诊断报告（即使 App 未启动也可运行）
       vdctl modes [--display <id>]              列出目标显示器全部可用分辨率模式（含 HiDPI / CGS）
       vdctl preset <name>                       应用画质预设:
-                                                  4k-hidpi | 4k-native | 5k-hidpi | 4k-8k-hidpi | ultrawide-vr | 2k-hidpi
+                                                  8k-hidpi | 8k-ultra-hidpi | 8k-native | 5k-hidpi | 4k-hidpi | ultrawide-vr
       vdctl set-mode <width> <height> [--hidpi|--1x] [--hz <rate>] [--display <id>]
-                                                按逻辑分辨率与缩放切换模式
+                                                按逻辑分辨率与缩放切换模式（例如 vdctl set-mode 7680 4320 --hidpi）
       vdctl set-mode-id <ioModeID> [--display <id>]
                                                 按精确 ioModeID 切换模式
       vdctl connect | disconnect                连接或断开当前虚拟显示器

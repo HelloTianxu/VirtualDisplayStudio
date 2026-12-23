@@ -295,86 +295,115 @@ public struct VirtualDisplayProfile: Codable, Identifiable, Equatable {
 // MARK: - Built-in Curated Presets
 
 public enum VirtualDisplayPresetKind: String, Codable, CaseIterable, Identifiable {
-    case uhd4KHiDPI = "4k-hidpi"
-    case uhd4KNative = "4k-native"
+    case uhd8KStudio = "8k-hidpi"
+    case uhd8KUltraHiDPI = "8k-ultra-hidpi"
+    case uhd8KNative = "8k-native"
     case retina5K = "5k-hidpi"
-    case supersample4K8K = "4k-8k-hidpi"
+    case uhd4KHiDPI = "4k-hidpi"
     case ultrawideVR = "ultrawide-vr"
-    case qhd2K = "2k-hidpi"
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .uhd4KHiDPI: return "4K HiDPI 锐利屏 (推荐)"
-        case .uhd4KNative: return "4K 原生超清桌面 (3840×2160 1x)"
+        case .uhd8KStudio: return "8K Studio 全能屏 (默认推荐)"
+        case .uhd8KUltraHiDPI: return "8K 逻辑 2x HiDPI (16K 超采样画布)"
+        case .uhd8KNative: return "8K 原生画布 (7680×4320)"
         case .retina5K: return "5K Retina (2560×1440 HiDPI)"
-        case .supersample4K8K: return "4K 2x 超采样 (8K 物理画布)"
+        case .uhd4KHiDPI: return "4K Retina (1920×1080 HiDPI)"
         case .ultrawideVR: return "VR 宽屏影院 (3840×1600)"
-        case .qhd2K: return "2K 轻载屏 (2560×1440)"
         }
     }
 
     public var subtitle: String {
         switch self {
-        case .uhd4KHiDPI:
-            return "物理画布 3840×2160 · 默认 1920×1080 HiDPI (4K 渲染)，同时支持秒切 3840×2160 原生"
-        case .uhd4KNative:
-            return "物理画布 3840×2160 · 默认 3840×2160 原生大桌面，兼容 1920×1080 HiDPI"
+        case .uhd8KStudio:
+            return "16K 画布 (15360×8640) · 默认 4K HiDPI (8K 物理渲染)，同时一键秒切 8K HiDPI (7680×4320 2x)、6K/5K HiDPI 与 8K 原生"
+        case .uhd8KUltraHiDPI:
+            return "16K 画布 (15360×8640) · 直接以 7680×4320 2x HiDPI (15360×8640px) 启动，极致超清巨幕工作台"
+        case .uhd8KNative:
+            return "8K 画布 (7680×4320) · 默认 7680×4320 原生 1x，显存更省，同时支持 3840×2160 2x HiDPI"
         case .retina5K:
-            return "物理画布 5120×2880 · 默认 2560×1440 2x Retina，同时含 4K 原生与 1080p HiDPI"
-        case .supersample4K8K:
-            return "物理画布 7680×4320 · 解锁 3840×2160 / 3008×1692 / 2560×1440 全档 2x HiDPI"
+            return "5K 画布 (5120×2880) · 默认 2560×1440 2x Retina，同时含 4K 原生与 1080p HiDPI"
+        case .uhd4KHiDPI:
+            return "4K 画布 (3840×2160) · 默认 1920×1080 HiDPI (4K 渲染)，轻量低负载"
         case .ultrawideVR:
             return "21:9 沉浸超宽画布 · 适合 PICO / 虚拟巨幕多窗口办公"
-        case .qhd2K:
-            return "低带宽远程串流 · 2560×1440 与 1280×720 HiDPI"
         }
     }
 
     public func makeProfile(id: UUID = UUID(), name: String? = nil) -> VirtualDisplayProfile {
         switch self {
-        case .uhd4KHiDPI:
+        case .uhd8KStudio:
             return VirtualDisplayProfile(
                 id: id,
-                name: name ?? "Virtual 4K Studio",
-                maxPixelsWide: 3840,
-                maxPixelsHigh: 2160,
-                physicalWidthMM: 597,
-                physicalHeightMM: 336, // 27" 16:9 (~163 PPI)
+                name: name ?? "Virtual 8K Studio",
+                maxPixelsWide: 15360,
+                maxPixelsHigh: 8640,
+                physicalWidthMM: 708,
+                physicalHeightMM: 399, // 32" 16:9 8K Studio
                 hiDPI: true,
                 modes: [
+                    DisplayModeSpec(width: 7680, height: 4320, refreshRate: 60),
+                    DisplayModeSpec(width: 6016, height: 3384, refreshRate: 60),
+                    DisplayModeSpec(width: 5120, height: 2880, refreshRate: 60),
                     DisplayModeSpec(width: 3840, height: 2160, refreshRate: 60),
+                    DisplayModeSpec(width: 3008, height: 1692, refreshRate: 60),
                     DisplayModeSpec(width: 2560, height: 1440, refreshRate: 60),
                     DisplayModeSpec(width: 1920, height: 1080, refreshRate: 60),
-                    DisplayModeSpec(width: 1600, height: 900, refreshRate: 60),
-                    DisplayModeSpec(width: 1280, height: 720, refreshRate: 60),
-                ],
-                preferredLogicalWidth: 1920,
-                preferredLogicalHeight: 1080,
-                preferredHiDPI: true,
-                preferredRefreshRate: 60.0
-            )
-        case .uhd4KNative:
-            return VirtualDisplayProfile(
-                id: id,
-                name: name ?? "Virtual 4K Native",
-                maxPixelsWide: 3840,
-                maxPixelsHigh: 2160,
-                physicalWidthMM: 698,
-                physicalHeightMM: 392, // 32" 16:9
-                hiDPI: true,
-                modes: [
-                    DisplayModeSpec(width: 3840, height: 2160, refreshRate: 60),
-                    DisplayModeSpec(width: 2560, height: 1440, refreshRate: 60),
-                    DisplayModeSpec(width: 1920, height: 1080, refreshRate: 60),
-                    DisplayModeSpec(width: 1600, height: 900, refreshRate: 60),
-                    DisplayModeSpec(width: 1280, height: 720, refreshRate: 60),
                 ],
                 preferredLogicalWidth: 3840,
                 preferredLogicalHeight: 2160,
+                preferredHiDPI: true,
+                preferredRefreshRate: 60.0,
+                hideHeadlessFallback: true
+            )
+        case .uhd8KUltraHiDPI:
+            return VirtualDisplayProfile(
+                id: id,
+                name: name ?? "Virtual 8K HiDPI",
+                maxPixelsWide: 15360,
+                maxPixelsHigh: 8640,
+                physicalWidthMM: 798,
+                physicalHeightMM: 449, // 36" 16:9
+                hiDPI: true,
+                modes: [
+                    DisplayModeSpec(width: 7680, height: 4320, refreshRate: 60),
+                    DisplayModeSpec(width: 6016, height: 3384, refreshRate: 60),
+                    DisplayModeSpec(width: 5120, height: 2880, refreshRate: 60),
+                    DisplayModeSpec(width: 3840, height: 2160, refreshRate: 60),
+                    DisplayModeSpec(width: 3008, height: 1692, refreshRate: 60),
+                    DisplayModeSpec(width: 2560, height: 1440, refreshRate: 60),
+                    DisplayModeSpec(width: 1920, height: 1080, refreshRate: 60),
+                ],
+                preferredLogicalWidth: 7680,
+                preferredLogicalHeight: 4320,
+                preferredHiDPI: true,
+                preferredRefreshRate: 60.0,
+                hideHeadlessFallback: true
+            )
+        case .uhd8KNative:
+            return VirtualDisplayProfile(
+                id: id,
+                name: name ?? "Virtual 8K Native",
+                maxPixelsWide: 7680,
+                maxPixelsHigh: 4320,
+                physicalWidthMM: 708,
+                physicalHeightMM: 399,
+                hiDPI: true,
+                modes: [
+                    DisplayModeSpec(width: 7680, height: 4320, refreshRate: 60),
+                    DisplayModeSpec(width: 5120, height: 2880, refreshRate: 60),
+                    DisplayModeSpec(width: 3840, height: 2160, refreshRate: 60),
+                    DisplayModeSpec(width: 3008, height: 1692, refreshRate: 60),
+                    DisplayModeSpec(width: 2560, height: 1440, refreshRate: 60),
+                    DisplayModeSpec(width: 1920, height: 1080, refreshRate: 60),
+                ],
+                preferredLogicalWidth: 7680,
+                preferredLogicalHeight: 4320,
                 preferredHiDPI: false,
-                preferredRefreshRate: 60.0
+                preferredRefreshRate: 60.0,
+                hideHeadlessFallback: true
             )
         case .retina5K:
             return VirtualDisplayProfile(
@@ -399,25 +428,24 @@ public enum VirtualDisplayPresetKind: String, Codable, CaseIterable, Identifiabl
                 preferredHiDPI: true,
                 preferredRefreshRate: 60.0
             )
-        case .supersample4K8K:
+        case .uhd4KHiDPI:
             return VirtualDisplayProfile(
                 id: id,
-                name: name ?? "Virtual 4K Ultra HiDPI",
-                maxPixelsWide: 7680,
-                maxPixelsHigh: 4320,
-                physicalWidthMM: 698,
-                physicalHeightMM: 392,
+                name: name ?? "Virtual 4K Studio",
+                maxPixelsWide: 3840,
+                maxPixelsHigh: 2160,
+                physicalWidthMM: 597,
+                physicalHeightMM: 336, // 27" 16:9 (~163 PPI)
                 hiDPI: true,
                 modes: [
-                    DisplayModeSpec(width: 7680, height: 4320, refreshRate: 60),
                     DisplayModeSpec(width: 3840, height: 2160, refreshRate: 60),
-                    DisplayModeSpec(width: 3200, height: 1800, refreshRate: 60),
-                    DisplayModeSpec(width: 3008, height: 1692, refreshRate: 60),
                     DisplayModeSpec(width: 2560, height: 1440, refreshRate: 60),
                     DisplayModeSpec(width: 1920, height: 1080, refreshRate: 60),
+                    DisplayModeSpec(width: 1600, height: 900, refreshRate: 60),
+                    DisplayModeSpec(width: 1280, height: 720, refreshRate: 60),
                 ],
-                preferredLogicalWidth: 2560,
-                preferredLogicalHeight: 1440,
+                preferredLogicalWidth: 1920,
+                preferredLogicalHeight: 1080,
                 preferredHiDPI: true,
                 preferredRefreshRate: 60.0
             )
@@ -425,10 +453,10 @@ public enum VirtualDisplayPresetKind: String, Codable, CaseIterable, Identifiabl
             return VirtualDisplayProfile(
                 id: id,
                 name: name ?? "Virtual VR Ultrawide",
-                maxPixelsWide: 3840,
-                maxPixelsHigh: 1600,
+                maxPixelsWide: 7680,
+                maxPixelsHigh: 3200,
                 physicalWidthMM: 880,
-                physicalHeightMM: 367, // 38" 21:9
+                physicalHeightMM: 367, // 38" 21:9 (supports 3840x1600 2x HiDPI!)
                 hiDPI: true,
                 modes: [
                     DisplayModeSpec(width: 3840, height: 1600, refreshRate: 60),
@@ -436,28 +464,9 @@ public enum VirtualDisplayPresetKind: String, Codable, CaseIterable, Identifiabl
                     DisplayModeSpec(width: 2560, height: 1080, refreshRate: 60),
                     DisplayModeSpec(width: 1920, height: 800, refreshRate: 60),
                 ],
-                preferredLogicalWidth: 1920,
-                preferredLogicalHeight: 800,
+                preferredLogicalWidth: 3840,
+                preferredLogicalHeight: 1600,
                 preferredHiDPI: true,
-                preferredRefreshRate: 60.0
-            )
-        case .qhd2K:
-            return VirtualDisplayProfile(
-                id: id,
-                name: name ?? "Virtual 2K Display",
-                maxPixelsWide: 2560,
-                maxPixelsHigh: 1440,
-                physicalWidthMM: 597,
-                physicalHeightMM: 336,
-                hiDPI: true,
-                modes: [
-                    DisplayModeSpec(width: 2560, height: 1440, refreshRate: 60),
-                    DisplayModeSpec(width: 1920, height: 1080, refreshRate: 60),
-                    DisplayModeSpec(width: 1280, height: 720, refreshRate: 60),
-                ],
-                preferredLogicalWidth: 2560,
-                preferredLogicalHeight: 1440,
-                preferredHiDPI: false,
                 preferredRefreshRate: 60.0
             )
         }
@@ -476,11 +485,10 @@ public struct AppConfiguration: Codable, Equatable {
     }
 
     public static func defaultConfig() -> AppConfiguration {
-        // Default: 5K backing canvas (or 4K)? Wait: 4K Studio with 3840x2160 native + 1920x1080 HiDPI
-        // Defaulting to 5K Studio OR 4K HiDPI: 4K HiDPI directly matches "调整成 4K" with zero overhead,
-        // and starts cleanly at 3840x2160 pixel resolution (1920x1080 HiDPI or switchable 1-click to 3840x2160 1x).
+        // Default: Virtual 8K Studio (15360x8640 backing canvas, supports full 8K HiDPI 7680x4320 2x,
+        // 8K native 7680x4320 1x, 6K/5K/4K HiDPI — defaults to 3840x2160 2x HiDPI = 7680x4320 8K pixels).
         return AppConfiguration(profiles: [
-            VirtualDisplayPresetKind.uhd4KHiDPI.makeProfile(name: "Virtual 4K Studio")
+            VirtualDisplayPresetKind.uhd8KStudio.makeProfile(name: "Virtual 8K Studio")
         ])
     }
 }

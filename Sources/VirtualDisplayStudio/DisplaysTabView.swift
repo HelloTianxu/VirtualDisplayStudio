@@ -33,7 +33,7 @@ struct DisplaysTabView: View {
     private var draftBinding: Binding<VirtualDisplayProfile>? {
         guard draft != nil else { return nil }
         return Binding(
-            get: { draft ?? state.selectedProfile ?? VirtualDisplayPresetKind.uhd4KHiDPI.makeProfile() },
+            get: { draft ?? state.selectedProfile ?? VirtualDisplayPresetKind.uhd8KStudio.makeProfile() },
             set: { draft = $0 }
         )
     }
@@ -45,13 +45,13 @@ struct DisplaysTabView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("虚拟显示器管理与画质预设")
                     .font(.title2.bold())
-                Text("创建自定义 4K / 5K / 8K 虚拟显示器，支持 HiDPI 视网膜缩放、自定义模式表、物理尺寸与无头自动主屏")
+                Text("默认提供 8K / 8K HiDPI（最高 15360×8640 物理画布），支持 8K/6K/5K/4K 全档视网膜缩放与无头自动主屏")
                     .font(.callout)
                     .foregroundColor(.secondary)
             }
             Spacer()
             Button {
-                state.addProfile(from: .uhd4KHiDPI)
+                state.addProfile(from: .uhd8KStudio)
             } label: {
                 Label("新增虚拟屏", systemImage: "plus")
             }
@@ -179,17 +179,38 @@ struct DisplaysTabView: View {
 
                     VStack(alignment: .leading) {
                         Text("最大物理画布宽 (maxPixelsWide)").font(.caption).foregroundColor(.secondary)
-                        TextField("3840", value: profile.maxPixelsWide, format: .number)
+                        TextField("15360", value: profile.maxPixelsWide, format: .number)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 140)
                     }
 
                     VStack(alignment: .leading) {
                         Text("最大物理画布高 (maxPixelsHigh)").font(.caption).foregroundColor(.secondary)
-                        TextField("2160", value: profile.maxPixelsHigh, format: .number)
+                        TextField("8640", value: profile.maxPixelsHigh, format: .number)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 140)
                     }
+                }
+
+                HStack(spacing: 8) {
+                    Text("快速画布上限:").font(.caption).foregroundColor(.secondary)
+                    ForEach([
+                        ("8K HiDPI (15360×8640)", 15360, 8640),
+                        ("8K (7680×4320)", 7680, 4320),
+                        ("5K (5120×2880)", 5120, 2880),
+                        ("4K (3840×2160)", 3840, 2160)
+                    ], id: \.0) { label, w, h in
+                        Button(label) {
+                            profile.wrappedValue.maxPixelsWide = w
+                            profile.wrappedValue.maxPixelsHigh = h
+                            if w >= 15360 {
+                                profile.wrappedValue.hiDPI = true
+                            }
+                        }
+                        .controlSize(.mini)
+                        .buttonStyle(.bordered)
+                    }
+                    Spacer()
                 }
 
                 HStack(spacing: 16) {
@@ -251,11 +272,11 @@ struct DisplaysTabView: View {
                         Text("注册到 macOS 的模式列表 (\(profile.wrappedValue.modes.count) 个)").font(.callout.bold())
                         Spacer()
                         Button("填入 16:9 完整梯队") {
-                            let maxW = profile.wrappedValue.maxPixelsWide
-                            let maxH = profile.wrappedValue.maxPixelsHigh
+                            let maxW = profile.wrappedValue.hiDPI ? min(7680, profile.wrappedValue.maxPixelsWide) : profile.wrappedValue.maxPixelsWide
+                            let maxH = profile.wrappedValue.hiDPI ? min(4320, profile.wrappedValue.maxPixelsHigh) : profile.wrappedValue.maxPixelsHigh
                             let hz = profile.wrappedValue.preferredRefreshRate
                             let candidates = [
-                                (7680, 4320), (5120, 2880), (3840, 2160), (3200, 1800),
+                                (7680, 4320), (6016, 3384), (5120, 2880), (3840, 2160), (3200, 1800),
                                 (3008, 1692), (2560, 1440), (2304, 1296), (2048, 1152),
                                 (1920, 1080), (1600, 900), (1280, 720)
                             ]

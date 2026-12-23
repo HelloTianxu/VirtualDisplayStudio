@@ -237,9 +237,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         guard let btn = statusItem?.button else { return }
         if state.config.showMenuBarResolution,
            let active = state.liveDisplays.first(where: { $0.isManagedVirtual }) ?? state.liveDisplays.first(where: { $0.isMain }) {
-            let tag = active.pixelWidth >= 5120 ? "5K" : (active.pixelWidth >= 3840 ? "4K" : "\(active.pixelWidth)p")
-            let dpi = active.scaleFactor > 1.1 ? " HiDPI" : ""
-            btn.title = " \(tag)\(dpi)"
+            let isHiDPI = active.scaleFactor > 1.1
+            if active.logicalWidth >= 7680 && isHiDPI {
+                btn.title = " 8K HiDPI"
+            } else if active.pixelWidth >= 7680 {
+                btn.title = isHiDPI ? " 4K@8K" : " 8K"
+            } else if active.pixelWidth >= 6016 {
+                btn.title = isHiDPI ? " 6K HiDPI" : " 6K"
+            } else if active.pixelWidth >= 5120 {
+                btn.title = isHiDPI ? " 5K HiDPI" : " 5K"
+            } else if active.pixelWidth >= 3840 {
+                btn.title = isHiDPI ? " 4K HiDPI" : " 4K"
+            } else {
+                btn.title = " \(active.logicalWidth)p"
+            }
         } else {
             btn.title = ""
         }

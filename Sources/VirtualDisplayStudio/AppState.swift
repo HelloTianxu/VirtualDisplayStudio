@@ -184,7 +184,7 @@ final class AppState: ObservableObject {
         _ = await VirtualDisplayEngine.shared.destroy(profileID: id)
         config.profiles.removeAll { $0.id == id }
         if config.profiles.isEmpty {
-            config.profiles.append(VirtualDisplayPresetKind.uhd4KHiDPI.makeProfile(name: "Virtual 4K Studio"))
+            config.profiles.append(VirtualDisplayPresetKind.uhd8KStudio.makeProfile(name: "Virtual 8K Studio"))
         }
         selectedProfileID = config.profiles.first?.id
         saveConfig()

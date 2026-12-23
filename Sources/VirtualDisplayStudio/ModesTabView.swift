@@ -117,7 +117,7 @@ struct ModesTabView: View {
 
                     Spacer()
 
-                    TextField("搜索分辨率（如 3840 / 2560 / 1920）", text: $searchText)
+                    TextField("搜索分辨率（如 7680 / 5120 / 3840 / 2560）", text: $searchText)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 240)
                 }

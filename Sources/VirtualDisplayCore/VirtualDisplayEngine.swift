@@ -70,8 +70,30 @@ public final class VirtualDisplayEngine {
             GammaLUTController.shared.reset(displayID: oldID)
             activeDisplays.removeValue(forKey: profile.id)
             await waitUntilOffline(oldID, timeout: 1.5)
+            // Let WindowServer finish releasing the previous backing store & identity before recreating
+            try? await Task.sleep(nanoseconds: 400_000_000)
         }
 
+        // Try requested canvas first; if a >8K backing canvas (e.g. 15360x8640 for 8K 2x HiDPI)
+        // is rejected by WindowServer on lower-tier hardware, automatically fall back to 7680x4320.
+        if await attemptCreate(profile: profile) {
+            return true
+        }
+        if profile.maxPixelsWide > 7680 || profile.maxPixelsHigh > 4320 {
+            log("提示: 当前硬件/系统未能上线 \(profile.maxPixelsWide)x\(profile.maxPixelsHigh) 超大画布，自动降级至 7680x4320 (8K 画布 / 4K HiDPI) 重试…")
+            var fallback = profile
+            fallback.maxPixelsWide = min(profile.maxPixelsWide, 7680)
+            fallback.maxPixelsHigh = min(profile.maxPixelsHigh, 4320)
+            if fallback.preferredLogicalWidth > 3840 && fallback.preferredHiDPI {
+                fallback.preferredLogicalWidth = 3840
+                fallback.preferredLogicalHeight = 2160
+            }
+            return await attemptCreate(profile: fallback)
+        }
+        return false
+    }
+
+    private func attemptCreate(profile: VirtualDisplayProfile) async -> Bool {
         let maxW = UInt32(max(640, min(15360, profile.maxPixelsWide)))
         let maxH = UInt32(max(480, min(8640, profile.maxPixelsHigh)))
 
@@ -80,7 +102,7 @@ public final class VirtualDisplayEngine {
         descriptor.productID = profile.productID
         descriptor.serialNumber = profile.serialNumber
         descriptor.serialNum = profile.serialNumber
-        descriptor.name = profile.name.isEmpty ? "Virtual 4K Studio" : profile.name
+        descriptor.name = profile.name.isEmpty ? "Virtual 8K Studio" : profile.name
         descriptor.maxPixelsWide = maxW
         descriptor.maxPixelsHigh = maxH
         descriptor.sizeInMillimeters = CGSize(
@@ -122,11 +144,22 @@ public final class VirtualDisplayEngine {
         // Wait briefly for WindowServer to register the display online
         let online = await waitUntilOnline(newID, timeout: 3.0)
         if !online {
-            log("警告: displayID=\(newID) 在 3 秒内未出现在在线列表")
+            log("警告: displayID=\(newID) 在 3 秒内未出现在在线列表，放弃本次实例")
+            activeDisplays.removeValue(forKey: profile.id)
+            await waitUntilOffline(newID, timeout: 1.0)
+            return false
         }
 
         // Wait a short settle window for WindowServer mode list population
         try? await Task.sleep(nanoseconds: 250_000_000)
+
+        let exposedModes = ResolutionController.shared.availableModes(for: newID)
+        if exposedModes.isEmpty {
+            log("警告: displayID=\(newID) 可用模式数为 0（可能超出当前 GPU 管线像素上限），释放重试")
+            activeDisplays.removeValue(forKey: profile.id)
+            await waitUntilOffline(newID, timeout: 1.0)
+            return false
+        }
 
         // Apply preferred resolution / HiDPI mode (with brief retry as WindowServer settles)
         var modeOK = false
@@ -335,6 +368,17 @@ public final class VirtualDisplayEngine {
 
         func appendMode(w: Int, h: Int, hz: Double) {
             guard w >= 320, h >= 240, w <= profile.maxPixelsWide, h <= profile.maxPixelsHigh else { return }
+            // CRITICAL Apple Silicon / WindowServer constraint verified on macOS 27.2:
+            // When hiDPI == 1, WindowServer attempts 2x backing allocation (2*w x 2*h) for modes
+            // registered in CGVirtualDisplaySettings. Any mode with 2*w > 16384 (i.e. w > 8192)
+            // exceeds Metal's max 2D texture dimension and causes the entire display to fail with 0 modes.
+            // Passing (7680, 4320) under maxPixels=15360x8640 automatically exposes BOTH:
+            //   - 15360x8640 (1x)
+            //   - 7680x4320 (2x HiDPI, 15360x8640px)
+            //   - 7680x4320 (1x)
+            if profile.hiDPI && (w > 7680 || h > 4320) {
+                return
+            }
             let rate = max(24.0, min(240.0, hz))
             let key = "\(w)x\(h)@\(Int((rate * 100).rounded()))"
             guard !seen.contains(key) else { return }
@@ -363,11 +407,15 @@ public final class VirtualDisplayEngine {
             appendMode(w: spec.width, h: spec.height, hz: spec.refreshRate)
         }
 
-        // Guarantee preferred logical mode & max canvas mode exist
+        // Guarantee preferred logical mode & top HiDPI / native mode exist
         appendMode(w: profile.preferredLogicalWidth, h: profile.preferredLogicalHeight, hz: profile.preferredRefreshRate)
-        appendMode(w: profile.maxPixelsWide, h: profile.maxPixelsHigh, hz: profile.preferredRefreshRate)
         if profile.hiDPI {
             appendMode(w: profile.maxPixelsWide / 2, h: profile.maxPixelsHigh / 2, hz: profile.preferredRefreshRate)
+            if profile.maxPixelsWide <= 7680 && profile.maxPixelsHigh <= 4320 {
+                appendMode(w: profile.maxPixelsWide, h: profile.maxPixelsHigh, hz: profile.preferredRefreshRate)
+            }
+        } else {
+            appendMode(w: profile.maxPixelsWide, h: profile.maxPixelsHigh, hz: profile.preferredRefreshRate)
         }
 
         settings.modes = cgModes
